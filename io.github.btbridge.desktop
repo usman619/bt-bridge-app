@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=BT Bridge
+Comment=Headphones + laptop + phone audio bridge
+Exec=bt-bridge
+Icon=audio-headphones
+Categories=AudioVideo;Audio;Utility;
+Keywords=bluetooth;headphones;audio;bridge;
+StartupNotify=false
+StartupWMClass=io.github.btbridge
