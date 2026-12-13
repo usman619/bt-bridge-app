@@ -462,6 +462,29 @@ monitor.bluez.properties = {
 }
 """
 
+PW_CONF = """# Bigger audio buffers: phone -> laptop -> headphones runs on two unsynchronised Bluetooth
+# clocks, and tiny buffers make it crackle.
+context.properties = {
+  default.clock.min-quantum = 1024
+  default.clock.quantum = 2048
+  default.clock.max-quantum = 4096
+}
+"""
+
+PULSE_CONF = """# TTS / audiobook apps ask for tiny buffers (a few ms), which drags the whole graph, and
+# the Bluetooth link with it, down to that size and makes it crackle. Clamp them.
+pulse.properties = {
+  pulse.min.req = 1024/48000
+  pulse.default.req = 2048/48000
+  pulse.min.frag = 1024/48000
+  pulse.default.frag = 2048/48000
+  pulse.min.quantum = 1024/48000
+}
+stream.properties = {
+  node.latency = 2048/48000
+}
+"""
+
 def wp_supports_conf():
     m = re.search(r"libwireplumber (\d+)\.(\d+)", sh("wireplumber", "--version"))
     return bool(m) and (int(m.group(1)), int(m.group(2))) >= (0, 5)
@@ -479,6 +502,15 @@ def install():
     else:
         wp.unlink(missing_ok=True)
         print("WirePlumber < 0.5: skipping its config (the bridge switches headphones to A2DP itself).")
+    pw = home / ".config/pipewire/pipewire.conf.d/51-bt-bridge.conf"
+    pw.parent.mkdir(parents=True, exist_ok=True)
+    pp = home / ".config/pipewire/pipewire-pulse.conf.d/51-bt-bridge.conf"
+    pp.parent.mkdir(parents=True, exist_ok=True)
+    changed = not pw.exists() or pw.read_text() != PW_CONF or not pp.exists() or pp.read_text() != PULSE_CONF
+    pw.write_text(PW_CONF)
+    pp.write_text(PULSE_CONF)
+    if changed:
+        sh("systemctl", "--user", "restart", "pipewire", "pipewire-pulse", "wireplumber")
     unit = home / ".config/systemd/user/bt-bridge.service"
     unit.parent.mkdir(parents=True, exist_ok=True)
     unit.write_text(UNIT)
